@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tally</title>
+  <meta name="description" content="Count things: glasses of water, push-ups, cups of coffee">
+  <style>
+    :root { color-scheme: light dark; font: 13px -apple-system, BlinkMacSystemFont, sans-serif; --line: color-mix(in srgb, CanvasText 12%, transparent); }
+    body { margin: 0; padding: 20px; background: Canvas; color: CanvasText; }
+    h1 { font-size: 20px; font-weight: 600; margin: 0 0 12px; }
+    input, button { font: inherit; }
+    input { height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: Field; color: FieldText; }
+    button { height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: ButtonFace; color: ButtonText; }
+    button.danger { color: #d70015; }
+    form { display: flex; gap: 8px; margin-bottom: 12px; }
+    ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+    li { display: flex; align-items: center; gap: 8px; min-height: 32px; border-bottom: 1px solid var(--line); }
+    .name { flex: 1; }
+    .count { min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .when, .guard, .empty { color: GrayText; }
+  </style>
+  <script>
+    // Guard: without Plopp (the file opened in a browser) say where the app runs.
+    if (!window.plopp) {
+      document.addEventListener("DOMContentLoaded", () => {
+        document.body.innerHTML = '<p class="guard">This app runs in <a href="https://plopp.app">Plopp</a>.</p>';
+      });
+    }
+  </script>
+</head>
+<body>
+  <h1>Tally</h1>
+  <form id="add"><input id="name" placeholder="New counter" autocomplete="off"> <button>Add Counter</button></form>
+  <ul id="list"></ul>
+  <p id="empty" class="empty" hidden>No counters yet.</p>
+  <script>
+    // State lives in localStorage (Plopp keeps it on the Mac). One key, one JSON value.
+    const KEY = "tally.counters";
+    const load = () => JSON.parse(localStorage.getItem(KEY) || "[]");
+    const save = (counters) => localStorage.setItem(KEY, JSON.stringify(counters));
+    const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
+
+    // "time ago" with the full date in brackets.
+    function when(ms) {
+      if (!ms) return "never";
+      const s = Math.round((Date.now() - ms) / 1000);
+      const ago = s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} hour${s < 7200 ? "" : "s"} ago` : `${Math.floor(s / 86400)} day${s < 172800 ? "" : "s"} ago`;
+      const d = new Date(ms), p = (n) => String(n).padStart(2, "0");
+      return `${ago} (${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())})`;
+    }
+
+    let asking = null; // id of the counter whose delete waits for a second click (no confirm(): Plopp blocks it)
+
+    function update(id, change) {
+      save(load().map((c) => (c.id === id ? change(c) : c)));
+      render();
+    }
+
+    function render() {
+      const counters = load();
+      document.getElementById("empty").hidden = counters.length > 0;
+      document.getElementById("list").replaceChildren(...counters.map((c) => {
+        const li = document.createElement("li");
+        const name = Object.assign(document.createElement("span"), { className: "name", textContent: c.name });
+        const last = Object.assign(document.createElement("span"), { className: "when", textContent: when(c.last) });
+        const count = Object.assign(document.createElement("span"), { className: "count", textContent: c.count });
+        const minus = Object.assign(document.createElement("button"), { textContent: "−", title: "Count Down" });
+        minus.onclick = () => update(c.id, (x) => ({ ...x, count: Math.max(0, x.count - 1) }));
+        const plus = Object.assign(document.createElement("button"), { textContent: "+", title: "Count Up" });
+        plus.onclick = () => update(c.id, (x) => ({ ...x, count: x.count + 1, last: Date.now() }));
+        const del = Object.assign(document.createElement("button"), { textContent: asking === c.id ? "Delete?" : "Delete" });
+        if (asking === c.id) del.className = "danger";
+        del.onclick = () => {
+          if (asking !== c.id) { asking = c.id; return render(); }
+          asking = null;
+          save(load().filter((x) => x.id !== c.id));
+          render();
+        };
+        li.append(name, last, minus, count, plus, del);
+        return li;
+      }));
+    }
+
+    document.getElementById("add").onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById("name");
+      const name = input.value.trim();
+      if (!name) return;
+      save([...load(), { id: newId(), name, count: 0, last: null }]);
+      input.value = "";
+      render();
+    };
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && asking) { asking = null; render(); } });
+
+    if (window.plopp) {
+      plopp.on("change", render); // another tab of this app or Plopp changed the data
+      render();
+      setInterval(render, 60000); // keep "time ago" fresh
+    }
+  </script>
+</body>
+</html>

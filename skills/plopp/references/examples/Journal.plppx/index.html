@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Journal</title>
+  <meta name="description" content="One Markdown note per day, exported to a folder you choose">
+  <style>
+    :root { color-scheme: light dark; font: 13px -apple-system, BlinkMacSystemFont, sans-serif; --line: color-mix(in srgb, CanvasText 12%, transparent); }
+    html, body { height: 100%; }
+    body { margin: 0; display: flex; background: Canvas; color: CanvasText; }
+    input, button, textarea { font: inherit; }
+    button { height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: ButtonFace; color: ButtonText; }
+    nav { width: 200px; border-right: 1px solid var(--line); overflow: auto; }
+    nav h1 { font-size: 15px; font-weight: 600; margin: 0; padding: 16px 16px 8px; }
+    nav a { display: block; padding: 6px 16px; color: inherit; text-decoration: none; }
+    nav a.on { background: color-mix(in srgb, AccentColor 18%, transparent); }
+    main { flex: 1; display: flex; flex-direction: column; padding: 16px 20px; gap: 8px; }
+    header { display: flex; align-items: center; gap: 8px; }
+    header h2 { flex: 1; font-size: 15px; font-weight: 600; margin: 0; }
+    textarea { flex: 1; resize: none; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: Field; color: FieldText; font: 13px/1.5 ui-monospace, Menlo, monospace; }
+    .status, .guard { color: GrayText; }
+  </style>
+  <script>
+    // Guard: without Plopp (the file opened in a browser) say where the app runs.
+    if (!window.plopp) {
+      document.addEventListener("DOMContentLoaded", () => {
+        document.body.innerHTML = '<p class="guard">This app runs in <a href="https://plopp.app">Plopp</a>.</p>';
+      });
+    }
+  </script>
+</head>
+<body>
+  <nav><h1>Journal</h1><div id="days"></div></nav>
+  <main>
+    <header><h2 id="title"></h2><span id="status" class="status"></span><button id="export">Export All…</button></header>
+    <textarea id="text" placeholder="Write about your day"></textarea>
+  </main>
+  <script>
+    // Notes are files in the app's own area (plopp.files): notes/2026-11-21.md.
+    // Export copies them into a folder the user grants (plopp.json "folders": exports).
+    const p = (n) => String(n).padStart(2, "0");
+    const today = () => { const d = new Date(); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+    const text = document.getElementById("text");
+    const status = (s) => (document.getElementById("status").textContent = s);
+    let day = today();
+    let timer = null;
+
+    async function days() {
+      try {
+        const list = await plopp.files.list("notes");
+        return list.filter((f) => !f.dir && f.name.endsWith(".md")).map((f) => f.name.slice(0, -3));
+      } catch {
+        return []; // the folder "notes" does not exist before the first note
+      }
+    }
+
+    async function show(d) {
+      day = d;
+      document.getElementById("title").textContent = d;
+      try {
+        text.value = await plopp.files.read(`notes/${d}.md`);
+      } catch {
+        text.value = ""; // no note for that day yet
+      }
+      const all = [...new Set([today(), ...(await days())])].sort().reverse();
+      document.getElementById("days").replaceChildren(...all.map((x) => {
+        const a = Object.assign(document.createElement("a"), { href: "#", textContent: x, className: x === d ? "on" : "" });
+        a.onclick = (e) => { e.preventDefault(); save().then(() => show(x)); };
+        return a;
+      }));
+    }
+
+    async function save() {
+      clearTimeout(timer);
+      timer = null;
+      if (text.value === "") await plopp.files.remove(`notes/${day}.md`).catch(() => {}); // a cleared note: delete its file (404 when never saved)
+      else await plopp.files.write(`notes/${day}.md`, text.value);
+      status("Saved");
+    }
+
+    async function exportAll() {
+      await save();
+      const names = await days();
+      const copy = async () => { for (const d of names) await plopp.files.write(`@exports/${d}.md`, await plopp.files.read(`notes/${d}.md`)); };
+      try {
+        await copy(); // the folder may be granted from an earlier export
+      } catch {
+        const g = await plopp.files.pick("exports"); // asks the user; the grant is kept
+        if (!g.granted) return status("Export cancelled");
+        await copy();
+      }
+      status(`Exported ${names.length} note${names.length === 1 ? "" : "s"}`);
+    }
+
+    if (window.plopp) {
+      text.oninput = () => { status("Editing"); clearTimeout(timer); timer = setTimeout(save, 600); };
+      document.getElementById("export").onclick = () => exportAll().catch((e) => status(e.message));
+      window.addEventListener("pagehide", () => { if (timer) save(); });
+      show(day);
+    }
+  </script>
+</body>
+</html>

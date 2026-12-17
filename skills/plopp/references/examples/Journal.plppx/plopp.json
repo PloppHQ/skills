@@ -1,0 +1,10 @@
+{
+  "$schema": "https://plopp.app/schema/manifest.v1.json",
+  "id": "local.journal",
+  "name": "Journal",
+  "description": "One Markdown note per day, exported to a folder you choose",
+  "version": "1.0.0",
+  "folders": [
+    { "id": "exports", "reason": "Save your notes as Markdown files" }
+  ]
+}

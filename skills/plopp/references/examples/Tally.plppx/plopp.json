@@ -1,0 +1,7 @@
+{
+  "$schema": "https://plopp.app/schema/manifest.v1.json",
+  "id": "local.tally",
+  "name": "Tally",
+  "description": "Count things: glasses of water, push-ups, cups of coffee",
+  "version": "1.0.0"
+}
