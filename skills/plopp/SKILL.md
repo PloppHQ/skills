@@ -14,6 +14,19 @@ Your job: make the bundle, check it with the `plopp` CLI, test it, add it to Plo
 
 Two complete, tested apps to copy from: `references/examples/Tally.plppx` (state in `localStorage`, inline delete confirm, "time ago") and `references/examples/Journal.plppx` (`plopp.files`, export to a folder the user picks). Read the one closer to your task before you write code.
 
+## Before you start
+
+Run `plopp --version`. If `plopp` is not found, use the copy inside the app, `/Applications/Plopp.app/Contents/MacOS/plopp`, in place of `plopp` in every command below. If that is missing too, ask the user if you may install the command, then run one of these:
+
+```sh
+curl -fsSL https://plopp.app/install | sh   # to ~/.local/bin; if that is not on PATH, run ~/.local/bin/plopp
+brew install plopphq/tap/plopp
+```
+
+`add`, `ls` and `open` also need the Plopp app (macOS 14 or later). If it is not installed (`open -Ra Plopp` fails), give the user the download page, https://plopp.app/download/. You can build, validate and test the bundle without the app; add it when the user has installed Plopp.
+
+Docs as Markdown, for what this skill does not answer: https://plopp.app/llms.txt
+
 ## The work loop
 
 Do every step. Use `--json` on every command and read the JSON.
@@ -28,9 +41,11 @@ Do every step. Use `--json` on every command and read the JSON.
 
 **Changing an app that is already in Plopp:** `plopp ls --json` shows what Plopp has: `{"apps":[{"id","name","version","path",…}],"problems":[{"folder","message"}]}`. If it lists the bundle's `id`, the change is an update. Keep the `id`. The new version must read data that the old version saved: treat a missing field as its default, and never rename a `localStorage` key or a file without moving the old data. `plopp dev` starts with empty storage, so test this by writing data in the old shape into `localStorage` first, then reloading. Validate, then `plopp add <bundle> --replace --json`: it copies the bundle over the app in Plopp, also when `version` is the same, and keeps the app's data (answer `replaced`). Without `--replace`, the same version answers `unchanged` and copies nothing, and another version fails with code `exists`. Raise `version` (for example `1.0.0` → `1.0.1`) when the change is worth a new number; Get Info shows it. If `--replace` answers `unchanged`, this Plopp is older than that rule: raise `version` and run it again. Then `plopp open <id> --json`. Never use `--keep-both` unless the user asks for a second copy.
 
+**Adding an HTML page that exists already** (a report, a mock-up, an artifact): make a bundle for it with `plopp new "<Name>" --json`, replace the `index.html` with the page, copy the files that it links to into the bundle, and go on with step 3. The page works without the guard too; the warning `no_guard` is then fine. Do not run `plopp add page.html` for a page that you will update: Plopp makes the `id` from the page's `<title>`, so two pages with the same title get the same `id`, and `--replace` then copies over the other one.
+
 Exit codes of every command: 0 success, 1 the command failed, 2 wrong usage, 3 Plopp could not be reached. Errors with `--json`: `{"error":{"code","message","details"?}}` on stdout. `add`, `ls`, `open`, `hosts` start Plopp when it does not run and wait up to 10 s for it. Then `ls`, `open`, `hosts` wait up to 15 s for the answer and `add` up to 120 s; after that they fail with code `no_answer` (exit 1).
 
-**Exit 3 (code `not_running`), code `no_answer`, or `plopp` not found:** do not retry in a loop. The bundle is still good: tell the user its path and that they can double-click it in Finder or copy it into `~/Plopp` (Plopp adds bundles that appear there).
+**Exit 3 (code `not_running`), code `no_answer`, or no `plopp` command and the user does not want it:** do not retry in a loop. If the app is missing, give the download page (see Before you start). The bundle is still good: tell the user its path and that they can double-click it in Finder or copy it into `~/Plopp` (Plopp adds bundles that appear there).
 
 ## Bundle
 
