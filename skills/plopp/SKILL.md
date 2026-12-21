@@ -85,6 +85,7 @@ Plopp injects `window.plopp` before your scripts run. Do not include or bundle a
 |---|---|
 | Keep state | `localStorage` (synchronous, kept by Plopp; no quota, one value at most about 32 MB) |
 | Keep files | `await plopp.files.write("notes/a.md", text)`, `read(path, "text"\|"json"\|"bytes")`, `list(path)`, `remove(path)` |
+| Files from the user (attach, drop, paste) | a file button, `drop` and `paste` give `File` objects; save `new Uint8Array(await file.arrayBuffer())` with `plopp.files.write`. Copy the example in `references/sdk.md` |
 | A user folder (exports) | declare it in `plopp.json` `folders`, then `await plopp.files.pick("exports")` → `{granted, name?}`; paths `@exports/report.csv` |
 | React to changes from other tabs or Plopp | `plopp.on("change", ({keys, source}) => render())` |
 | App info | `plopp.app` → `{id, name, version, host, mode}` |
@@ -140,6 +141,17 @@ The app is shown in a Plopp tab, next to Mac apps. Make it look like a Mac utili
 - Dates as "time ago" with the full date in brackets: "2 hours ago (2026-11-21 14:05)".
 - Buttons and titles in title case ("Add Habit"), short.
 - Keyboard: Return submits, Escape cancels. Note: ⌘← and ⌘→ switch Plopp tabs, so the app does not get them.
+
+## Narrow windows and touch
+
+A tab can be narrow, and the same app can run on a touch screen. Every app must work at a width of 375 px.
+
+- No fixed widths that need more than 340 px. Side by side parts go below each other: `@media (max-width: 560px) { .cols { grid-template-columns: minmax(0, 1fr); } }`. A side bar goes above the content.
+- Forms in one row get `flex-wrap: wrap` or two columns, with the button in its own row.
+- Wide tables: fewer columns, or a wrapper with `overflow-x: auto`; the page itself never scrolls sideways.
+- Nothing only on hover: buttons that show on `:hover` must always show with `@media (pointer: coarse)`.
+- With a finger, controls need more height: `@media (pointer: coarse) { button, input, select { min-height: 34px; } }`.
+- Test: set the browser to 375 × 700 and check that `document.documentElement.scrollWidth <= innerWidth`.
 
 ## Actions and widgets (not yet in Plopp)
 
