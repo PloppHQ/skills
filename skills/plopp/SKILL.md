@@ -107,8 +107,9 @@ The app runs in a sandboxed frame. They work under `plopp dev` (a normal browser
 | Do not use | Use instead |
 |---|---|
 | `alert()`, `confirm()`, `prompt()` (do nothing; `confirm` returns `false`, `prompt` returns `null`) | your own inline confirm (a second "Delete?" button, an undo), an inline text field |
-| `<a download>`, blob downloads | `plopp.files.write()` to the app's area or a picked folder; then tell the user where |
 | `target="_top"`, `window.top.location` | links inside the app |
+
+Downloads (`<a download>`, blob and data URLs) work from Plopp 0.10.0 on: Plopp shows the save dialog, and nothing is saved without it. Use them for a file the user takes away (an export, a PDF). For data the app keeps or reads again, use `plopp.files.write()` to the app's area or a picked folder.
 
 Links to other websites open in the user's browser (`http:`, `https:`, `mailto:` only; at most 10 in 10 s). A plain `<a href="https://…">` is enough; `target="_blank"` is not needed.
 

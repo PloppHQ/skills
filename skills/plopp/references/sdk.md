@@ -129,4 +129,4 @@ An app gets files from the user as a web page does: a file button, a drop, or ‚å
 
 - More pages in the bundle work as normal links (`<a href="stats.html">`); every page gets the SDK.
 - A link or `window.open` to another website opens in the user's browser (only `http:`, `https:`, `mailto:`; at most 10 links in 10 s). The app's frame never leaves the app.
-- The app runs in a sandboxed frame: `alert`, `confirm`, `prompt`, `print`, downloads (`<a download>`) and top navigation do not work. Forms, scripts, popups and same-origin access work.
+- The app runs in a sandboxed frame: `alert`, `confirm`, `prompt`, `print` and top navigation do not work. Downloads (`<a download>`, blob URLs) open Plopp's save dialog (Plopp 0.10.0 or later). Forms, scripts, popups and same-origin access work.
